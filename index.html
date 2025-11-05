@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="description" content="Canvas Art Generator - Генератор художеств">
+    <title>Canvas Art Generator - Версия 2.0</title>
+    <style>
+        body {
+            font-family: "Times New Roman", "Courier New", monospace;
+            background-color: #c0c0c0;
+            margin: 0;
+            padding: 0;
+            color: #000000;
+            animation: flicker 0.15s infinite;
+            overflow-x: hidden;
+        }
+
+        @keyframes flicker {
+            0% { opacity: 0.98; }
+            25% { opacity: 0.99; }
+            50% { opacity: 1; }
+            75% { opacity: 0.97; }
+            100% { opacity: 0.98; }
+        }
+
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                to bottom,
+                transparent 50%,
+                rgba(0, 0, 0, 0.1) 50%
+            );
+            background-size: 100% 3px;
+            pointer-events: none;
+            z-index: 9999;
+            animation: scanMove 0.05s linear infinite;
+        }
+
+        @keyframes scanMove {
+            0% {
+                transform: translateY(0px);
+            }
+            100% {
+                transform: translateY(3px);
+            }
+        }
+
+        .glitchEffect {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9998;
+            opacity: 0;
+        }
+
+        .blueScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0000FF;
+            color: #FFFFFF;
+            z-index: 10000;
+            display: none;
+            font-family: "Courier New", monospace;
+            padding: 50px;
+            font-size: 18px;
+        }
+
+        .floatingBall {
+            position: fixed;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9997;
+            animation: floatBall 20s infinite linear;
+        }
+
+        @keyframes floatBall {
+            0% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+            25% {
+                transform: translate(100vw, 50vh) rotate(90deg);
+            }
+            50% {
+                transform: translate(50vw, 100vh) rotate(180deg);
+            }
+            75% {
+                transform: translate(-50vw, 75vh) rotate(270deg);
+            }
+            100% {
+                transform: translate(0, 0) rotate(360deg);
+            }
+        }
+
+        @keyframes rgbGlitch {
+            0% { filter: hue-rotate(0deg) saturate(100%); }
+            25% { filter: hue-rotate(90deg) saturate(200%); }
+            50% { filter: hue-rotate(180deg) saturate(300%); }
+            75% { filter: hue-rotate(270deg) saturate(400%); }
+            100% { filter: hue-rotate(360deg) saturate(500%); }
+        }
+
+        @keyframes invertColors {
+            0% { filter: invert(0%); }
+            50% { filter: invert(100%); }
+            100% { filter: invert(0%); }
+        }
+
+        @keyframes noiseGlitch {
+            0% { background-position: 0 0; }
+            100% { background-position: 100% 100%; }
+        }
+
+        .marquee {
+            background: #000080;
+            color: #ffffff;
+            padding: 5px;
+            border: 2px outset #c0c0c0;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .container {
+            width: 900px;
+            margin: 0 auto;
+            background: #ffffff;
+            border: 4px double #000000;
+            padding: 10px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            background: #000080;
+            color: #ffffff;
+            padding: 15px;
+            text-align: center;
+            border: 3px inset #c0c0c0;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .counter {
+            background: #ff0000;
+            color: #ffff00;
+            padding: 5px;
+            text-align: center;
+            font-family: "Courier New", monospace;
+            font-weight: bold;
+            border: 2px dotted #000000;
+            margin: 10px 0;
+        }
+
+        .section {
+            background: #e0e0e0;
+            border: 3px groove #808080;
+            margin: 15px 0;
+            padding: 15px;
+        }
+
+        .sectionTitle {
+            background: #808080;
+            color: #ffffff;
+            padding: 8px;
+            margin: -15px -15px 15px -15px;
+            font-weight: bold;
+            border-bottom: 2px solid #000000;
+        }
+
+        .canvasContainer {
+            text-align: center;
+            margin: 20px 0;
+            padding: 10px;
+            background: #ffffff;
+            border: 3px inset #c0c0c0;
+        }
+
+        #artCanvas {
+            background: #ffffff;
+            border: 2px solid #000000;
+            cursor: crosshair;
+        }
+
+        .button {
+            background: #c0c0c0;
+            color: #000000;
+            border: 3px outset #808080;
+            padding: 8px 15px;
+            font-family: "Times New Roman", serif;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 5px;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .button:hover {
+            border: 3px inset #808080;
+            background: #a0a0a0;
+        }
+
+        .button:active {
+            border: 3px inset #808080;
+            background: #808080;
+        }
+
+        .controls {
+            text-align: center;
+            margin: 15px 0;
+        }
+
+        .footer {
+            background: #000080;
+            color: #ffffff;
+            padding: 10px;
+            text-align: center;
+            border: 3px outset #c0c0c0;
+            margin-top: 20px;
+            font-size: 12px;
+        }
+
+        .copyright {
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .copyright:hover {
+            color: #ffff00;
+        }
+
+        .construction {
+            background: #ffff00;
+            color: #ff0000;
+            padding: 5px;
+            text-align: center;
+            border: 2px dotted #ff0000;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+
+        .hitCounter {
+            background: #000000;
+            color: #ff0000;
+            padding: 3px;
+            font-family: "Courier New", monospace;
+            font-weight: bold;
+            border: 2px inset #c0c0c0;
+            display: inline-block;
+            margin: 2px;
+        }
+
+        .statusBar {
+            background: #000080;
+            color: #ffffff;
+            padding: 5px;
+            font-family: "Courier New", monospace;
+            border: 2px inset #c0c0c0;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="scanlines"></div>
+    <div class="glitchEffect" id="glitchEffect"></div>
+    <div class="blueScreen" id="blueScreen">
+        <pre>
+A problem has been detected and the system has been shut down to prevent damage
+to your computer.
+
+The problem seems to be caused by the following file: SPCMN.DRV
+
+PAGE_FAULT_IN_NONPAGED_AREA
+
+If this is the first time you've seen this error screen,
+restart your computer. If this screen appears again, follow
+these steps:
+
+Check to make sure any new hardware or software is properly installed.
+If this is a new installation, ask your hardware or software manufacturer
+for any updates you might need.
+
+If problems continue, disable or remove any newly installed hardware
+or software. Disable BIOS memory options such as caching or shadowing.
+If you need to use Safe Mode to remove or disable components, restart
+your computer, press F8 to select Advanced Startup Options, and then
+select Safe Mode.
+
+Technical information:
+
+*** STOP: 0x00000050 (0xFD3094C2,0x00000001,0xFBFE7617,0x00000000)
+
+***  SPCMN.DRV - Address FBFE7617 base at FBFE5000, DateStamp 3d6dd67c
+        </pre>
+    </div>
+    
+    <div class="marquee">
+        <marquee behavior="scroll" direction="left" scrollamount="3">
+            ► ДОБРО ПОЖАЛОВАТЬ В CANVAS ART GENERATOR! ► ВЕРСИЯ 2.0 ► ГЕНЕРАЦИЯ ШАРОВ, ЗВЕЗД, СНЕЖИНОК И РАДУГИ! ►
+        </marquee>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            ► Canvas Art Generator - Генератор художеств ◄
+        </div>
+
+        <div class="counter">
+            ► СТАТИСТИКА ПОСЕЩЕНИЙ ◄
+            <br>
+            Посетителей сегодня: <span class="hitCounter" id="todayCount">000</span>
+        </div>
+
+        <div class="construction">
+            ⚠ ВНИМАНИЕ! СИСТЕМА ИСПЫТЫВАЕТ ГЛЮКИ! ⚠
+        </div>
+
+        <div class="section">
+            <div class="sectionTitle">
+                ► ХУДОЖЕСТВЕННАЯ ПАЛИТРА ◄
+            </div>
+            
+            <div class="canvasContainer">
+                <canvas id="artCanvas" width="800" height="400"></canvas>
+            </div>
+
+            <div class="statusBar" id="statusBar">
+                ► ГОТОВ К РАБОТЕ ◄
+            </div>
+
+            <div class="controls">
+                <button class="button" onclick="generateBalls()">
+                    ● ШАРЫ
+                </button>
+                <button class="button" onclick="generateStars()">
+                    ★ ЗВЕЗДЫ
+                </button>
+                <button class="button" onclick="generateSnowflakes()">
+                    ❄ СНЕЖИНКИ
+                </button>
+                <button class="button" onclick="generateRainbow()">
+                    РАДУГА
+                </button>
+                <button class="button" onclick="clearCanvas()">
+                    ✕ ОЧИСТИТЬ
+                </button>
+            </div>
+        </div>
+
+        <div class="footer">
+            <div><span class="copyright" onclick="startFloatingBalls()">© 1999-2000 Canvas Art Generator v2.0</span></div>
+            <div>Лучше всего просматривать в Internet Explorer 4.0+</div>
+            <div>Рекомендуемое разрешение экрана: 1024x768</div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('artCanvas');
+        const ctx = canvas.getContext('2d');
+        const statusBar = document.getElementById('statusBar');
+        window.statusBar = statusBar;
+        window.easterEggActive = false;
+        const glitchEffect = document.getElementById('glitchEffect');
+        const blueScreen = document.getElementById('blueScreen');
+
+        const softColors = [
+            '#FFB6C1', '#FFD700', '#98FB98', '#87CEEB', '#DDA0DD',
+            '#F0E68C', '#E6E6FA', '#FFA07A', '#20B2AA', '#DEB887'
+        ];
+
+        let easterEggActive = false;
+
+        function getRandomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function darkenColor(color, factor) {
+            const hex = color.replace('#', '');
+            const num = parseInt(hex, 16);
+            const amt = Math.round(2.55 * factor * 100);
+            const R = (num >> 16) - amt;
+            const G = (num >> 8 & 0x00FF) - amt;
+            const B = (num & 0x0000FF) - amt;
+            return "#" + (0x1000000 + (R > 0 ? R : 0) * 0x10000 +
+                (G > 0 ? G : 0) * 0x100 +
+                (B > 0 ? B : 0)).toString(16).slice(1);
+        }
+
+        window.startFloatingBalls = function() {
+            if (window.easterEggActive) return;
+            
+            window.easterEggActive = true;
+            window.statusBar.textContent = '► ПАСХАЛКА АКТИВИРОВАНА! WINDOWS XP BALLS! ◄';
+            
+            const ballCount = 15;
+            for (let i = 0; i < ballCount; i++) {
+                window.createFloatingBall();
+            }
+            
+            setTimeout(() => {
+                if (window.easterEggActive) {
+                    window.stopFloatingBalls();
+                }
+            }, 30000);
+        };
+
+        window.createFloatingBall = function() {
+            const ball = document.createElement('div');
+            ball.className = 'floatingBall';
+            
+            const size = getRandomInt(30, 80);
+            const colors = ['#98FB98', '#87CEEB', '#FFB6C1', '#FFD700', '#DDA0DD'];
+            const color = colors[getRandomInt(0, colors.length - 1)];
+            
+            ball.style.width = size + 'px';
+            ball.style.height = size + 'px';
+            ball.style.background = `radial-gradient(circle at 30% 30%, #FFFFFF, ${color} 70%, ${darkenColor(color, 0.3)})`;
+            ball.style.boxShadow = `0 0 10px ${color}`;
+            ball.style.animationDuration = (getRandomInt(15, 25)) + 's';
+            ball.style.animationDelay = (Math.random() * 5) + 's';
+            
+            document.body.appendChild(ball);
+            
+            setTimeout(() => {
+                if (ball.parentNode) {
+                    ball.parentNode.removeChild(ball);
+                }
+            }, 30000);
+        };
+
+        window.stopFloatingBalls = function() {
+            window.easterEggActive = false;
+            const balls = document.querySelectorAll('.floatingBall');
+            balls.forEach(ball => {
+                if (ball.parentNode) {
+                    ball.parentNode.removeChild(ball);
+                }
+            });
+            window.statusBar.textContent = '► ПАСХАЛКА ЗАВЕРШЕНА ◄';
+        };
+
+        function initCounters() {
+            let today = new Date().toDateString();
+            let storedDate = localStorage.getItem('visitDate');
+            let todayCount = parseInt(localStorage.getItem('todayCount')) || 0;
+            
+            if (storedDate !== today) {
+                todayCount = 0;
+                localStorage.setItem('visitDate', today);
+            }
+            
+            todayCount++;
+            localStorage.setItem('todayCount', todayCount);
+            document.getElementById('todayCount').textContent = String(todayCount).padStart(3, '0');
+        }
+
+        function isWithinBounds(x, y, radius) {
+            const padding = radius + 2;
+            return x >= padding && x <= canvas.width - padding && 
+                y >= padding && y <= canvas.height - padding;
+        }
+
+        function generateBalls() {
+            clearCanvas();
+            const ballCount = getRandomInt(5, 15);
+            let generatedBalls = 0;
+            
+            for (let i = 0; i < ballCount * 2; i++) {
+                if (generatedBalls >= ballCount) break;
+                
+                const radius = getRandomInt(20, 50);
+                const x = getRandomInt(radius, canvas.width - radius);
+                const y = getRandomInt(radius, canvas.height - radius);
+                
+                if (isWithinBounds(x, y, radius)) {
+                    const color = softColors[getRandomInt(0, softColors.length - 1)];
+                    drawBall(x, y, radius, color);
+                    generatedBalls++;
+                }
+            }
+            
+            statusBar.textContent = `► СГЕНЕРИРОВАНО ${generatedBalls} ШАРОВ ◄`;
+        }
+
+        function drawBall(x, y, radius, color) {
+            const gradient = ctx.createRadialGradient(
+                x - radius/3, y - radius/3, 0,
+                x, y, radius
+            );
+            gradient.addColorStop(0, '#FFFFFF');
+            gradient.addColorStop(0.7, color);
+            gradient.addColorStop(1, darkenColor(color, 0.3));
+            
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            
+            const highlightGradient = ctx.createRadialGradient(
+                x - radius/3, y - radius/3, 0,
+                x - radius/3, y - radius/3, radius/2
+            );
+            highlightGradient.addColorStop(0, 'rgba(255,255,255,0.8)');
+            highlightGradient.addColorStop(1, 'rgba(255,255,255,0)');
+            
+            ctx.beginPath();
+            ctx.arc(x - radius/4, y - radius/4, radius/2, 0, Math.PI * 2);
+            ctx.fillStyle = highlightGradient;
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.strokeStyle = darkenColor(color, 0.4);
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+
+        function generateStars() {
+            clearCanvas();
+            const starCount = getRandomInt(5, 12);
+            let starsGenerated = 0;
+            
+            for (let i = 0; i < starCount * 2; i++) {
+                if (starsGenerated >= starCount) break;
+                
+                const size = getRandomInt(20, 40);
+                const x = getRandomInt(size, canvas.width - size);
+                const y = getRandomInt(size, canvas.height - size);
+                const spikes = getRandomInt(5, 8);
+                
+                if (isWithinBounds(x, y, size)) {
+                    drawStar(x, y, spikes, size, size/2);
+                    starsGenerated++;
+                }
+            }
+            
+            statusBar.textContent = `► СГЕНЕРИРОВАНО ${starsGenerated} ЗВЕЗД ◄`;
+        }
+
+        function drawStar(cx, cy, spikes, outerRadius, innerRadius) {
+            let rot = Math.PI / 2 * 3;
+            let x = cx;
+            let y = cy;
+            let step = Math.PI / spikes;
+
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - outerRadius);
+            
+            for (let i = 0; i < spikes; i++) {
+                x = cx + Math.cos(rot) * outerRadius;
+                y = cy + Math.sin(rot) * outerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+
+                x = cx + Math.cos(rot) * innerRadius;
+                y = cy + Math.sin(rot) * innerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+            }
+            
+            ctx.lineTo(cx, cy - outerRadius);
+            ctx.closePath();
+            
+            ctx.fillStyle = '#FFFF00';
+            ctx.fill();
+            ctx.strokeStyle = '#FFA500';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+
+        function generateSnowflakes() {
+            clearCanvas();
+            const flakeCount = getRandomInt(8, 20);
+            let flakesGenerated = 0;
+            
+            for (let i = 0; i < flakeCount * 2; i++) {
+                if (flakesGenerated >= flakeCount) break;
+                
+                const size = getRandomInt(10, 25);
+                const x = getRandomInt(size, canvas.width - size);
+                const y = getRandomInt(size, canvas.height - size);
+                
+                if (isWithinBounds(x, y, size)) {
+                    const blueShades = ['#E6F3FF', '#B3D9FF', '#80BFFF', '#4DA6FF'];
+                    const color = blueShades[getRandomInt(0, blueShades.length - 1)];
+                    
+                    ctx.save();
+                    ctx.translate(x, y);
+                    
+                    for (let i = 0; i < 6; i++) {
+                        ctx.rotate(Math.PI / 3);
+                        ctx.beginPath();
+                        ctx.moveTo(0, 0);
+                        ctx.lineTo(0, size);
+                        ctx.strokeStyle = color;
+                        ctx.lineWidth = 1.5;
+                        ctx.stroke();
+                    }
+                    
+                    ctx.restore();
+                    flakesGenerated++;
+                }
+            }
+            
+            statusBar.textContent = `► СГЕНЕРИРОВАНО ${flakesGenerated} СНЕЖИНОК ◄`;
+        }
+
+        function generateRainbow() {
+            clearCanvas();
+            
+            const rainbowSteps = [
+                ['#FFE6E6', '#FFB3B3', '#FF8080', '#FF4D4D', '#FF0000'],
+                ['#FFE6CC', '#FFCC99', '#FFB366', '#FF9933', '#FF7F00'],
+                ['#FFFFE6', '#FFFFB3', '#FFFF80', '#FFFF4D', '#FFFF00'],
+                ['#E6FFE6', '#B3FFB3', '#80FF80', '#4DFF4D', '#00FF00'],
+                ['#E6F9FF', '#B3F0FF', '#80E6FF', '#4DDCFF', '#00D2FF'],
+                ['#E6E6FF', '#B3B3FF', '#8080FF', '#4D4DFF', '#0000FF'],
+                ['#F0E6FF', '#D9B3FF', '#C280FF', '#AB4DFF', '#9400D3']
+            ];
+            
+            const totalColors = rainbowSteps.length;
+            const stepsPerColor = 5;
+            const totalBlocks = totalColors * stepsPerColor;
+            const blockWidth = 700 / totalBlocks;
+            const startX = 50;
+            const startY = 150;
+            const blockHeight = 100;
+            
+            let currentX = startX;
+            
+            for (let colorIndex = 0; colorIndex < totalColors; colorIndex++) {
+                const colorSteps = rainbowSteps[colorIndex];
+                
+                for (let stepIndex = 0; stepIndex < stepsPerColor; stepIndex++) {
+                    ctx.fillStyle = colorSteps[stepIndex];
+                    ctx.fillRect(currentX, startY, blockWidth, blockHeight);
+                    
+                    ctx.strokeStyle = '#000000';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(currentX, startY, blockWidth, blockHeight);
+                    
+                    currentX += blockWidth;
+                }
+            }
+            
+            statusBar.textContent = `► СОЗДАНА РАДУГА ◄`;
+        }
+
+        function clearCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            statusBar.textContent = '► ПОЛОТО ОЧИЩЕНО ◄';
+        }
+
+        function triggerRandomGlitch() {
+            const glitchTypes = ['rgb', 'invert', 'blueScreen', 'noise', 'shake'];
+            const randomGlitch = glitchTypes[getRandomInt(0, glitchTypes.length - 1)];
+            
+            switch (randomGlitch) {
+                case 'rgb':
+                    document.body.style.animation = 'rgbGlitch 0.5s';
+                    setTimeout(() => { 
+                        document.body.style.animation = 'flicker 0.15s infinite'; 
+                    }, 500);
+                    break;
+                    
+                case 'invert':
+                    document.body.style.animation = 'invertColors 1s';
+                    setTimeout(() => { 
+                        document.body.style.animation = 'flicker 0.15s infinite'; 
+                    }, 1000);
+                    break;
+                    
+                case 'blueScreen':
+                    blueScreen.style.display = 'block';
+                    setTimeout(() => { 
+                        blueScreen.style.display = 'none'; 
+                    }, 1500);
+                    break;
+                    
+                case 'noise':
+                    glitchEffect.style.background = `
+                        repeating-linear-gradient(45deg, 
+                        transparent, 
+                        transparent 10px, 
+                        rgba(255,0,0,0.1) 10px, 
+                        rgba(255,0,0,0.1) 20px),
+                        repeating-linear-gradient(-45deg, 
+                        transparent, 
+                        transparent 10px, 
+                        rgba(0,255,0,0.1) 10px, 
+                        rgba(0,255,0,0.1) 20px)
+                    `;
+                    glitchEffect.style.animation = 'noiseGlitch 0.1s infinite';
+                    glitchEffect.style.opacity = '0.3';
+                    setTimeout(() => { 
+                        glitchEffect.style.background = 'none';
+                        glitchEffect.style.animation = 'none';
+                        glitchEffect.style.opacity = '0';
+                    }, 800);
+                    break;
+                    
+                case 'shake':
+                    const originalTransform = document.body.style.transform;
+                    document.body.style.transform = 'translateX(10px)';
+                    setTimeout(() => { 
+                        document.body.style.transform = 'translateX(-10px)';
+                        setTimeout(() => { 
+                            document.body.style.transform = 'translateX(5px)';
+                            setTimeout(() => { 
+                                document.body.style.transform = 'translateX(-5px)';
+                                setTimeout(() => { 
+                                    document.body.style.transform = originalTransform;
+                                }, 50);
+                            }, 50);
+                        }, 50);
+                    }, 50);
+                    break;
+            }
+            
+            const glitchMessages = [
+                '► СИСТЕМНЫЙ СБОЙ! ◄',
+                '► ГЛЮК ОБНАРУЖЕН! ◄',
+                '► ПЕРЕЗАГРУЗКА... ◄',
+                '► ОШИБКА ВИДЕОПАМЯТИ! ◄',
+                '► СБОЙ ДИСПЛЕЯ! ◄',
+                '► ИСПРАВЬТЕ КАБЕЛЬ! ◄',
+                '► CRT СБОЙ! ◄',
+                '► СИГНАЛ ПОТЕРЯН! ◄'
+            ];
+            const randomMessage = glitchMessages[getRandomInt(0, glitchMessages.length - 1)];
+            statusBar.textContent = randomMessage;
+        }
+
+        window.onload = function() {
+            initCounters();
+            statusBar.textContent = '► СИСТЕМА ЗАГРУЖЕНА. ВЫБЕРИТЕ РЕЖИМ ГЕНЕРАЦИИ ◄';
+            
+            setInterval(() => {
+                if (Math.random() < 0.1) {
+                    triggerRandomGlitch();
+                }
+            }, getRandomInt(1000, 2000));
+        }
+    </script>
+</body>
+</html>
